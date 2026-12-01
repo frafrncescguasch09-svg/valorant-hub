@@ -21,8 +21,10 @@ export function validateRounds(r: RoundsInput): string | null {
   const values = [r.ourT, r.ourCT, r.oppT, r.oppCT, r.ourOT, r.oppOT];
   if (values.some((v) => !Number.isInteger(v) || v < 0)) return "Rounds must be whole numbers, 0 or more.";
   if ([r.ourT, r.ourCT, r.oppT, r.oppCT].some((v) => v > 12)) return "A side can win at most 12 rounds in regulation.";
-  if (r.ourT + r.oppCT > 12) return "The half where you attack has at most 12 rounds: your T rounds plus their CT rounds.";
-  if (r.ourCT + r.oppT > 12) return "The half where you defend has at most 12 rounds: your CT rounds plus their T rounds.";
+  if (r.ourT + r.oppCT > 12)
+    return "The half where you attack has at most 12 rounds: your T rounds plus their CT rounds.";
+  if (r.ourCT + r.oppT > 12)
+    return "The half where you defend has at most 12 rounds: your CT rounds plus their T rounds.";
 
   const ourReg = r.ourT + r.ourCT;
   const oppReg = r.oppT + r.oppCT;
@@ -31,6 +33,8 @@ export function validateRounds(r: RoundsInput): string | null {
   if (r.type === "scrim") {
     if (hasOT) return "Scrims don't have overtime.";
     if (ourReg + oppReg === 0) return "Enter the rounds each team won.";
+    if (r.ourT + r.oppCT !== 12 || r.ourCT + r.oppT !== 12)
+      return "Scrims are played to 24 rounds: each half has 12, so your T rounds plus their CT rounds make 12, and your CT rounds plus their T rounds too.";
     return null;
   }
 

@@ -1106,6 +1106,25 @@ $$;
 revoke all on function app.public_real_names() from public;
 grant execute on function app.public_real_names() to anon, authenticated, service_role;
 
+-- >>> 20261201000100_scrims_24_new_agents.sql
+-- Scrims are always played to 24 rounds: 12 per half.
+-- NOT VALID: rows already saved are left as they are; new and edited scrims must follow the rule.
+-- Demo rows are exempt so "Load demo data" keeps working.
+alter table public.matches drop constraint if exists matches_scrim_24_rounds;
+alter table public.matches add constraint matches_scrim_24_rounds check (
+  match_type <> 'scrim' or is_demo or (our_t_rounds + opp_ct_rounds = 12 and our_ct_rounds + opp_t_rounds = 12)
+) not valid;
+
+-- New agents: Miks (controller) and Hush (duelist, released 27 Oct 2026).
+insert into public.agents (name, role)
+values ('Miks', 'controller'), ('Hush', 'duelist')
+on conflict ((lower(name))) do nothing;
+
+-- Keep the agent list alphabetical.
+update public.agents a set sort_order = s.rn
+from (select id, row_number() over (order by lower(name)) as rn from public.agents) s
+where a.id = s.id;
+
 -- >>> Record the migrations above as applied, so the app only runs newer ones.
 create table if not exists app.schema_migrations (name text primary key, applied_at timestamptz not null default now());
 insert into app.schema_migrations (name) values
@@ -1119,7 +1138,8 @@ insert into app.schema_migrations (name) values
   ('20261126000200_tactics_boards'),
   ('20261126000300_gameplan_and_points'),
   ('20261126000400_roster_photo'),
-  ('20261126000500_public_real_names')
+  ('20261126000500_public_real_names'),
+  ('20261201000100_scrims_24_new_agents')
 on conflict (name) do nothing;
 
 -- >>> First owner: the result of this line is a one-time invitation code.

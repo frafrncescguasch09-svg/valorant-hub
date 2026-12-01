@@ -1,12 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { scoreOf, validateRounds, type RoundsInput } from "./rounds";
 
-const r = (p: Partial<RoundsInput>): RoundsInput => ({ type: "official", ourT: 7, ourCT: 6, oppT: 4, oppCT: 5, ourOT: 0, oppOT: 0, ...p });
+const r = (p: Partial<RoundsInput>): RoundsInput => ({
+  type: "official",
+  ourT: 7,
+  ourCT: 6,
+  oppT: 4,
+  oppCT: 5,
+  ourOT: 0,
+  oppOT: 0,
+  ...p,
+});
 
 describe("scoreOf", () => {
   it("adds T, CT and overtime rounds", () => {
     expect(scoreOf(r({}))).toEqual({ our: 13, opp: 9, diff: 4, result: "W" });
-    expect(scoreOf(r({ ourT: 5, ourCT: 7, oppT: 5, oppCT: 7, ourOT: 1, oppOT: 3 }))).toEqual({ our: 13, opp: 15, diff: -2, result: "L" });
+    expect(scoreOf(r({ ourT: 5, ourCT: 7, oppT: 5, oppCT: 7, ourOT: 1, oppOT: 3 }))).toEqual({
+      our: 13,
+      opp: 15,
+      diff: -2,
+      result: "L",
+    });
     expect(scoreOf(r({ type: "scrim", ourT: 6, ourCT: 6, oppT: 6, oppCT: 6 })).result).toBe("D");
   });
 });
@@ -20,7 +34,9 @@ describe("validateRounds", () => {
     expect(validateRounds(r({ ourT: 5, ourCT: 7, oppT: 5, oppCT: 7, ourOT: 2, oppOT: 0 }))).toBeNull();
     expect(validateRounds(r({ ourT: 5, ourCT: 7, oppT: 5, oppCT: 7, ourOT: 4, oppOT: 2 }))).toBeNull();
   });
-  it("accepts both scrim formats, including 24-round draws", () => {
+  it("rejects scrims that stop at 13", () =>
+    expect(validateRounds(r({ type: "scrim", ourT: 7, ourCT: 6, oppT: 4, oppCT: 5 }))).toMatch(/24 rounds/));
+  it("accepts 24-round scrims, including draws", () => {
     expect(validateRounds(r({ type: "scrim", ourT: 7, ourCT: 7, oppT: 5, oppCT: 5 }))).toBeNull(); // 14–10
     expect(validateRounds(r({ type: "scrim", ourT: 6, ourCT: 6, oppT: 6, oppCT: 6 }))).toBeNull(); // 12–12
   });
@@ -28,7 +44,8 @@ describe("validateRounds", () => {
   it("rejects overtime in scrims", () => expect(validateRounds(r({ type: "scrim", ourOT: 2 }))).toMatch(/Scrims/));
   it("requires overtime at 12–12 in official matches", () =>
     expect(validateRounds(r({ ourT: 6, ourCT: 6, oppT: 6, oppCT: 6 }))).toMatch(/overtime/));
-  it("rejects unfinished official maps", () => expect(validateRounds(r({ ourT: 5, ourCT: 5, oppT: 4, oppCT: 5 }))).toMatch(/reaches 13/));
+  it("rejects unfinished official maps", () =>
+    expect(validateRounds(r({ ourT: 5, ourCT: 5, oppT: 4, oppCT: 5 }))).toMatch(/reaches 13/));
   it("rejects overtime without a 12–12", () => expect(validateRounds(r({ ourOT: 2 }))).toMatch(/12–12/));
   it("rejects tied overtime", () =>
     expect(validateRounds(r({ ourT: 5, ourCT: 7, oppT: 5, oppCT: 7, ourOT: 2, oppOT: 2 }))).toMatch(/winner/));

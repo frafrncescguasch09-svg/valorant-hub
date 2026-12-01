@@ -104,7 +104,19 @@ function AgentPicker({
   );
 }
 
-function RoundInput({ name, label, value, onChange, max = 12 }: { name: string; label: string; value: string; onChange: (v: string) => void; max?: number }) {
+function RoundInput({
+  name,
+  label,
+  value,
+  onChange,
+  max = 12,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  max?: number;
+}) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[13px] font-medium text-fog">{label}</span>
@@ -151,7 +163,16 @@ export function MatchForm({
     ourOT: v?.our_ot_rounds ?? initial.our_ot_rounds,
     oppOT: v?.opp_ot_rounds ?? initial.opp_ot_rounds,
   });
-  const set = (k: keyof typeof r) => (val: string) => setR((x) => ({ ...x, [k]: val }));
+  // Scrims are always 24 rounds, so each half's other number follows from the one typed.
+  const MIRROR = { ourT: "oppCT", oppCT: "ourT", ourCT: "oppT", oppT: "ourCT" } as const;
+  const set = (k: keyof typeof r) => (val: string) =>
+    setR((x) => {
+      const next = { ...x, [k]: val };
+      const other = MIRROR[k as keyof typeof MIRROR];
+      if (type === "scrim" && other && val !== "" && Number(val) >= 0 && Number(val) <= 12)
+        next[other] = String(12 - Number(val));
+      return next;
+    });
 
   const n = (s: string) => (s === "" ? 0 : Number(s));
   const regulationTied = n(r.ourT) + n(r.ourCT) === 12 && n(r.oppT) + n(r.oppCT) === 12;
@@ -168,7 +189,8 @@ export function MatchForm({
   const anyRounds = [r.ourT, r.ourCT, r.oppT, r.oppCT].some((x) => x !== "");
   const score = scoreOf(input);
   const problem = anyRounds ? validateRounds(input) : null;
-  const newOpponent = opponent.trim().length > 1 && !opponents.some((o) => o.toLowerCase() === opponent.trim().toLowerCase());
+  const newOpponent =
+    opponent.trim().length > 1 && !opponents.some((o) => o.toLowerCase() === opponent.trim().toLowerCase());
 
   const poolMaps = useMemo(() => maps.filter((m) => m.in_rotation), [maps]);
   const otherMaps = useMemo(() => maps.filter((m) => !m.in_rotation), [maps]);
@@ -181,7 +203,15 @@ export function MatchForm({
 
       <FormSection title="Match">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <TextField label="Date" name="played_on" type="date" defaultValue={v?.played_on ?? initial.played_on} required error={state.fields.played_on} className="[&_input]:[color-scheme:dark]" />
+          <TextField
+            label="Date"
+            name="played_on"
+            type="date"
+            defaultValue={v?.played_on ?? initial.played_on}
+            required
+            error={state.fields.played_on}
+            className="[&_input]:[color-scheme:dark]"
+          />
           <SelectField
             label="Match type"
             name="match_type"
@@ -190,7 +220,14 @@ export function MatchForm({
             options={MATCH_TYPES.map((t) => ({ value: t.value, label: t.label }))}
             error={state.fields.match_type}
           />
-          <TextField label="Competition" name="competition" list="competitions" defaultValue={v?.competition ?? initial.competition} placeholder="e.g. Collegiate League" maxLength={80} />
+          <TextField
+            label="Competition"
+            name="competition"
+            list="competitions"
+            defaultValue={v?.competition ?? initial.competition}
+            placeholder="e.g. Collegiate League"
+            maxLength={80}
+          />
           <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
             <TextField
               label="Opponent"
@@ -201,7 +238,11 @@ export function MatchForm({
               required
               autoComplete="off"
               error={state.fields.opponent}
-              hint={newOpponent ? "New opponent: it will be added to Scouting." : "Start typing to reuse an existing opponent."}
+              hint={
+                newOpponent
+                  ? "New opponent: it will be added to Scouting."
+                  : "Start typing to reuse an existing opponent."
+              }
             />
           </div>
           <SelectField
@@ -216,14 +257,37 @@ export function MatchForm({
             ]}
           />
         </div>
-        <datalist id="opponents">{opponents.map((o) => <option key={o} value={o} />)}</datalist>
-        <datalist id="competitions">{competitions.map((c) => <option key={c} value={c} />)}</datalist>
-        <datalist id="series">{seriesIds.map((c) => <option key={c} value={c} />)}</datalist>
+        <datalist id="opponents">
+          {opponents.map((o) => (
+            <option key={o} value={o} />
+          ))}
+        </datalist>
+        <datalist id="competitions">
+          {competitions.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <datalist id="series">
+          {seriesIds.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
       </FormSection>
 
-      <FormSection title="Series" description="Each map is saved on its own. Give the maps of one BO3 or BO5 the same series id to rebuild the series result.">
+      <FormSection
+        title="Series"
+        description="Each map is saved on its own. Give the maps of one BO3 or BO5 the same series id to rebuild the series result."
+      >
         <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="Series id" name="series_id" list="series" defaultValue={v?.series_id ?? initial.series_id} placeholder="e.g. CL-W4-GRANITE" maxLength={60} error={state.fields.series_id} />
+          <TextField
+            label="Series id"
+            name="series_id"
+            list="series"
+            defaultValue={v?.series_id ?? initial.series_id}
+            placeholder="e.g. CL-W4-GRANITE"
+            maxLength={60}
+            error={state.fields.series_id}
+          />
           <SelectField
             label="Format"
             name="series_format"
@@ -241,15 +305,30 @@ export function MatchForm({
             name="map_number"
             defaultValue={v?.map_number ?? initial.map_number}
             error={state.fields.map_number}
-            options={[{ value: "", label: "—" }, ...[1, 2, 3, 4, 5].map((i) => ({ value: String(i), label: `Map ${i}` }))]}
+            options={[
+              { value: "", label: "—" },
+              ...[1, 2, 3, 4, 5].map((i) => ({ value: String(i), label: `Map ${i}` })),
+            ]}
           />
         </div>
       </FormSection>
 
       <FormSection title="Compositions">
         <div className="flex flex-col gap-5">
-          <AgentPicker prefix="our_agent_" label="Your five agents" agents={agents} initial={initial.our_agent_ids} error={state.fields.our_agents} />
-          <AgentPicker prefix="opp_agent_" label="Opponent's five agents" agents={agents} initial={initial.opp_agent_ids} error={state.fields.opp_agents} />
+          <AgentPicker
+            prefix="our_agent_"
+            label="Your five agents"
+            agents={agents}
+            initial={initial.our_agent_ids}
+            error={state.fields.our_agents}
+          />
+          <AgentPicker
+            prefix="opp_agent_"
+            label="Opponent's five agents"
+            agents={agents}
+            initial={initial.opp_agent_ids}
+            error={state.fields.opp_agents}
+          />
         </div>
       </FormSection>
 
@@ -262,8 +341,20 @@ export function MatchForm({
             <RoundInput name="opp_ct_rounds" label="Their CT rounds" value={r.oppCT} onChange={set("oppCT")} />
             {showOT ? (
               <>
-                <RoundInput name="our_ot_rounds" label="Your overtime rounds" value={r.ourOT} onChange={set("ourOT")} max={30} />
-                <RoundInput name="opp_ot_rounds" label="Their overtime rounds" value={r.oppOT} onChange={set("oppOT")} max={30} />
+                <RoundInput
+                  name="our_ot_rounds"
+                  label="Your overtime rounds"
+                  value={r.ourOT}
+                  onChange={set("ourOT")}
+                  max={30}
+                />
+                <RoundInput
+                  name="opp_ot_rounds"
+                  label="Their overtime rounds"
+                  value={r.oppOT}
+                  onChange={set("oppOT")}
+                  max={30}
+                />
               </>
             ) : null}
           </div>
@@ -271,40 +362,103 @@ export function MatchForm({
             aria-live="polite"
             className={clsx(
               "flex min-w-[220px] flex-col items-center justify-center border px-6 py-4",
-              !anyRounds || problem ? "border-line" : score.result === "W" ? "border-win/60" : score.result === "L" ? "border-loss/60" : "border-draw/60",
+              !anyRounds || problem
+                ? "border-line"
+                : score.result === "W"
+                  ? "border-win/60"
+                  : score.result === "L"
+                    ? "border-loss/60"
+                    : "border-draw/60",
             )}
           >
             <p className="num text-[52px] font-semibold leading-none text-bone">
               {anyRounds ? `${score.our}–${score.opp}` : "–"}
             </p>
             <p className="mt-2 text-[14px] text-fog">
-              {!anyRounds ? "Enter the rounds" : problem ? "Check the rounds" : `${RESULT_WORD[score.result]} · ${score.diff > 0 ? "+" : ""}${score.diff} rounds`}
+              {!anyRounds
+                ? "Enter the rounds"
+                : problem
+                  ? "Check the rounds"
+                  : `${RESULT_WORD[score.result]} · ${score.diff > 0 ? "+" : ""}${score.diff} rounds`}
             </p>
           </div>
         </div>
-        {problem || state.fields.rounds ? <p className="mt-3 text-[14px] text-loss">{state.fields.rounds ?? problem}</p> : null}
-        {type === "scrim" ? <p className="mt-3 text-[13px] text-dim">Scrims: play to 13 or all 24 rounds. No overtime.</p> : null}
+        {problem || state.fields.rounds ? (
+          <p className="mt-3 text-[14px] text-loss">{state.fields.rounds ?? problem}</p>
+        ) : null}
+        {type === "scrim" ? (
+          <p className="mt-3 text-[13px] text-dim">
+            Scrims are always 24 rounds (12 per half), no overtime. Type one side of each half and the other fills in.
+          </p>
+        ) : null}
       </FormSection>
 
-      <FormSection title="Round types (optional)" description="Fill these in when you track them. Analytics only uses matches that have them.">
+      <FormSection
+        title="Round types (optional)"
+        description="Fill these in when you track them. Analytics only uses matches that have them."
+      >
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <SelectField
             label="Pistol rounds won"
             name="pistols_won"
             defaultValue={v?.pistols_won ?? initial.pistols_won}
-            options={[{ value: "", label: "Not recorded" }, { value: "0", label: "0 of 2" }, { value: "1", label: "1 of 2" }, { value: "2", label: "2 of 2" }]}
+            options={[
+              { value: "", label: "Not recorded" },
+              { value: "0", label: "0 of 2" },
+              { value: "1", label: "1 of 2" },
+              { value: "2", label: "2 of 2" },
+            ]}
           />
-          <TextField label="Anti-eco rounds won" name="anti_eco_won" type="number" min={0} defaultValue={v?.anti_eco_won ?? initial.anti_eco_won} />
-          <TextField label="Anti-eco rounds played" name="anti_eco_played" type="number" min={0} defaultValue={v?.anti_eco_played ?? initial.anti_eco_played} />
-          <TextField label="Bonus rounds won" name="bonus_won" type="number" min={0} defaultValue={v?.bonus_won ?? initial.bonus_won} />
-          <TextField label="Bonus rounds played" name="bonus_played" type="number" min={0} defaultValue={v?.bonus_played ?? initial.bonus_played} />
-          <TextField label="Rounds with your first blood" name="first_bloods" type="number" min={0} defaultValue={v?.first_bloods ?? initial.first_bloods} />
-          <TextField label="…of those, rounds won" name="first_blood_wins" type="number" min={0} defaultValue={v?.first_blood_wins ?? initial.first_blood_wins} />
+          <TextField
+            label="Anti-eco rounds won"
+            name="anti_eco_won"
+            type="number"
+            min={0}
+            defaultValue={v?.anti_eco_won ?? initial.anti_eco_won}
+          />
+          <TextField
+            label="Anti-eco rounds played"
+            name="anti_eco_played"
+            type="number"
+            min={0}
+            defaultValue={v?.anti_eco_played ?? initial.anti_eco_played}
+          />
+          <TextField
+            label="Bonus rounds won"
+            name="bonus_won"
+            type="number"
+            min={0}
+            defaultValue={v?.bonus_won ?? initial.bonus_won}
+          />
+          <TextField
+            label="Bonus rounds played"
+            name="bonus_played"
+            type="number"
+            min={0}
+            defaultValue={v?.bonus_played ?? initial.bonus_played}
+          />
+          <TextField
+            label="Rounds with your first blood"
+            name="first_bloods"
+            type="number"
+            min={0}
+            defaultValue={v?.first_bloods ?? initial.first_bloods}
+          />
+          <TextField
+            label="…of those, rounds won"
+            name="first_blood_wins"
+            type="number"
+            min={0}
+            defaultValue={v?.first_blood_wins ?? initial.first_blood_wins}
+          />
         </div>
         {state.fields.metrics ? <p className="mt-3 text-[14px] text-loss">{state.fields.metrics}</p> : null}
       </FormSection>
 
-      <FormSection title="Player scoreboard (optional)" description="Copy it from the in-game scoreboard. Tick the players who played this map.">
+      <FormSection
+        title="Player scoreboard (optional)"
+        description="Copy it from the in-game scoreboard. Tick the players who played this map."
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-[14px]">
             <thead className="text-[12.5px] text-fog">
@@ -321,22 +475,37 @@ export function MatchForm({
             <tbody>
               {players.map((p) => {
                 const s = initial.stats[p.id];
-                const g = (k: string, fallback: string | number | null | undefined) => v?.[`ps_${k}_${p.id}`] ?? (fallback == null ? "" : String(fallback));
+                const g = (k: string, fallback: string | number | null | undefined) =>
+                  v?.[`ps_${k}_${p.id}`] ?? (fallback == null ? "" : String(fallback));
                 return (
                   <tr key={p.id} className="border-t border-line">
                     <td className="py-2 pr-3">
                       <input type="hidden" name="ps_player" value={p.id} />
                       <label className="flex items-center gap-2 whitespace-nowrap">
-                        <input type="checkbox" name={`ps_played_${p.id}`} defaultChecked={v ? v[`ps_played_${p.id}`] === "on" : Boolean(s)} className="size-4 accent-[var(--accent)]" />
+                        <input
+                          type="checkbox"
+                          name={`ps_played_${p.id}`}
+                          defaultChecked={v ? v[`ps_played_${p.id}`] === "on" : Boolean(s)}
+                          className="size-4 accent-[var(--accent)]"
+                        />
                         <span className="font-semibold text-bone">{p.nickname}</span>
                       </label>
                     </td>
                     <td className="py-2 pr-3">
-                      <select name={`ps_agent_${p.id}`} defaultValue={g("agent", s?.agent_id)} className="field min-w-[120px] py-2" aria-label={`${p.nickname} agent`}>
+                      <select
+                        name={`ps_agent_${p.id}`}
+                        defaultValue={g("agent", s?.agent_id)}
+                        className="field min-w-[120px] py-2"
+                        aria-label={`${p.nickname} agent`}
+                      >
                         <option value="">—</option>
                         {agents
                           .slice()
-                          .sort((a, b) => Number(ourAgentIds.includes(b.id)) - Number(ourAgentIds.includes(a.id)) || a.name.localeCompare(b.name))
+                          .sort(
+                            (a, b) =>
+                              Number(ourAgentIds.includes(b.id)) - Number(ourAgentIds.includes(a.id)) ||
+                              a.name.localeCompare(b.name),
+                          )
                           .map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.name}
@@ -377,9 +546,26 @@ export function MatchForm({
 
       <FormSection title="Notes and video">
         <div className="grid gap-4 lg:grid-cols-2">
-          <TextAreaField label="Match notes" name="notes" defaultValue={v?.notes ?? initial.notes} hint="Visible to the whole team." />
-          <TextAreaField label="Coach notes" name="coach_notes" defaultValue={v?.coach_notes ?? initial.coach_notes} hint="Visible to staff only." />
-          <TextField label="VOD link" name="vod_url" type="url" defaultValue={v?.vod_url ?? initial.vod_url} placeholder="https://youtube.com/…" error={state.fields.vod_url} />
+          <TextAreaField
+            label="Match notes"
+            name="notes"
+            defaultValue={v?.notes ?? initial.notes}
+            hint="Visible to the whole team."
+          />
+          <TextAreaField
+            label="Coach notes"
+            name="coach_notes"
+            defaultValue={v?.coach_notes ?? initial.coach_notes}
+            hint="Visible to staff only."
+          />
+          <TextField
+            label="VOD link"
+            name="vod_url"
+            type="url"
+            defaultValue={v?.vod_url ?? initial.vod_url}
+            placeholder="https://youtube.com/…"
+            error={state.fields.vod_url}
+          />
         </div>
       </FormSection>
 

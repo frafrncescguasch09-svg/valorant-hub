@@ -73,6 +73,16 @@ function score(win: boolean, startT: boolean, allowDraw: boolean) {
     const half = [usH1, 12 - usH1, 12 - usH1, usH1];
     return assign(half, startT);
   }
+  if (allowDraw) {
+    // Scrims play all 24 rounds: 12 per half.
+    let a = 0;
+    let b = 0;
+    do {
+      a = int(3, 11);
+      b = int(3, 11);
+    } while (win ? a + b <= 12 : a + b >= 12);
+    return assign([a, 12 - a, b, 12 - b], startT);
+  }
   const loser = int(3, 11);
   // Winner's first half: enough that the loser's first half fits in their total.
   const winnerH1 = int(Math.max(1, 12 - loser), 12);

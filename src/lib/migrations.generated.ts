@@ -43,6 +43,10 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   {
     "name": "20261126000500_public_real_names",
     "sql": "-- Real names on the roster.\n-- Members always see them. Visitors only when the owner turns it on in Settings → Visitor access.\nalter table public.team_settings add column if not exists show_real_names boolean not null default false;\n\ncreate or replace function app.public_real_names()\nreturns table (player_id uuid, real_name text)\nlanguage sql\nstable\nsecurity definer\nset search_path = public, pg_temp\nas $$\n  select d.player_id, d.real_name\n  from public.player_details d\n  where nullif(trim(d.real_name), '') is not null\n    and coalesce((select s.show_real_names from public.team_settings s where s.id), false)\n$$;\n\nrevoke all on function app.public_real_names() from public;\ngrant execute on function app.public_real_names() to anon, authenticated, service_role;\n"
+  },
+  {
+    "name": "20261201000100_scrims_24_new_agents",
+    "sql": "-- Scrims are always played to 24 rounds: 12 per half.\n-- NOT VALID: rows already saved are left as they are; new and edited scrims must follow the rule.\n-- Demo rows are exempt so \"Load demo data\" keeps working.\nalter table public.matches drop constraint if exists matches_scrim_24_rounds;\nalter table public.matches add constraint matches_scrim_24_rounds check (\n  match_type <> 'scrim' or is_demo or (our_t_rounds + opp_ct_rounds = 12 and our_ct_rounds + opp_t_rounds = 12)\n) not valid;\n\n-- New agents: Miks (controller) and Hush (duelist, released 27 Oct 2026).\ninsert into public.agents (name, role)\nvalues ('Miks', 'controller'), ('Hush', 'duelist')\non conflict ((lower(name))) do nothing;\n\n-- Keep the agent list alphabetical.\nupdate public.agents a set sort_order = s.rn\nfrom (select id, row_number() over (order by lower(name)) as rn from public.agents) s\nwhere a.id = s.id;\n"
   }
 ];
 
